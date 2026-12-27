@@ -2,7 +2,7 @@ flask
 flask-sqlalchemy
 flask-login
 gunicorn
-tensorflow-cpu==2.20.0
+tensorflow-cpu==2.22.1
 pillow
 numpy>=1.26.4,<2.3.0
 reportlab
