@@ -1,0 +1,16 @@
+flask
+flask-sqlalchemy
+flask-login
+gunicorn
+tensorflow==2.20.0
+pillow
+numpy
+reportlab
+qrcode
+python-dotenv
+opencv-python-headless
+scikit-learn
+matplotlib
+pandas
+psycopg2-binary
+inference-sdk
