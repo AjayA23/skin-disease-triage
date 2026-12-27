@@ -36,6 +36,7 @@ training_artifacts/*.keras
 training_artifacts/*.h5
 training_artifacts_v2/*.keras
 training_artifacts_v2/**/*.keras
+!training_artifacts_v2/expanded_seed42/final_model.keras
 
 # OS & System files
 Thumbs.db
