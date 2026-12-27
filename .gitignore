@@ -27,6 +27,7 @@ database.db
 instance/
 static/uploads/*
 !static/uploads/.gitkeep
+uploads/
 static/reports/*
 !static/reports/.gitkeep
 
