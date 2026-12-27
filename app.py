@@ -5,7 +5,16 @@ from functools import wraps
 import os
 import uuid
 
+# TensorFlow memory/CPU thread optimization
+os.environ.setdefault("TF_NUM_INTRAOP_THREADS", "1")
+os.environ.setdefault("TF_NUM_INTEROP_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
 import tensorflow as tf
+
+# Limit TensorFlow CPU threads
+tf.config.threading.set_intra_op_parallelism_threads(1)
+tf.config.threading.set_inter_op_parallelism_threads(1)
 from dotenv import load_dotenv
 from flask import (
     Flask, request, render_template, redirect,
@@ -75,15 +84,33 @@ def load_user(user_id):
     return db.session.get(User, int(user_id))
 
 
-# ===== Load model once at startup =====
-print("Loading model...")
-model = tf.keras.models.load_model(MODEL_PATH)
-base_model, last_conv_layer_name = find_last_conv_layer(model)
+# ===== Lazy model loading =====
+model = None
+base_model = None
+last_conv_layer_name = None
+
 with open(CLASS_LIST_FILE, "r", encoding="utf-8") as class_file:
-    class_names = [line.strip()
-                   for line in class_file.readlines() if line.strip()]
+    class_names = [
+        line.strip()
+        for line in class_file.readlines()
+        if line.strip()
+    ]
+
 preprocess_input = tf.keras.applications.efficientnet.preprocess_input
-print("Model loaded.")
+
+
+def get_model():
+    global model, base_model, last_conv_layer_name
+
+    if model is None:
+        print("Loading model for prediction...")
+
+        model = tf.keras.models.load_model(MODEL_PATH)
+        base_model, last_conv_layer_name = find_last_conv_layer(model)
+
+        print("Model loaded successfully.")
+
+    return model, base_model, last_conv_layer_name
 
 
 def allowed_file(filename):
@@ -244,24 +271,34 @@ def predict():
         flash("The uploaded file doesn't appear to be a valid image.", "error")
         return redirect(url_for("dashboard"))
 
-    # 5. Local Model Preprocess & Predict
+    # 5. Local Model Preprocess & Predict (Memory Optimized)
     try:
         img_resized = tf.image.resize(img_decoded, IMG_SIZE)
         img_resized = tf.cast(img_resized, tf.float32)
         img_preprocessed = preprocess_input(img_resized)
         img_array = tf.expand_dims(img_preprocessed, axis=0)
 
-        heatmap, pred_index, all_probs = make_gradcam_heatmap(
-            img_array, model, base_model, last_conv_layer_name
-        )
+        current_model, _, _ = get_model()
+
+        # Normal prediction without Grad-CAM
+        predictions = current_model(img_array, training=False)
+        all_probs = predictions.numpy()[0]
+
+        pred_index = int(all_probs.argmax())
         predicted_class = class_names[pred_index]
         confidence = float(all_probs[pred_index])
+
+        del predictions
+        del img_array
+        del img_preprocessed
+        del img_resized
+
     except Exception as exc:
         print(f"Prediction error: {exc}")
         flash("Something went wrong while analyzing the image locally.", "error")
         return redirect(url_for("dashboard"))
 
-    # 6. Secondary Screening / Fallback via Roboflow if local prediction confidence is low
+    # 6. Secondary Screening / Fallback via Roboflow
     if not is_valid_prediction(confidence):
         screening = get_cancer_risk_screening(img_path)
 
@@ -269,30 +306,26 @@ def predict():
             predicted_class = screening["class_name"]
             confidence = screening["confidence"] / 100.0
             flash(
-                f"⚠️ Secondary screening flagged a possible {predicted_class} "
-                f"pattern ({screening['confidence']}% confidence). URGENT dermatologist evaluation recommended.",
+                f"Secondary screening flagged a possible {predicted_class} "
+                f"pattern ({screening['confidence']}% confidence). "
+                "URGENT dermatologist evaluation recommended.",
                 "warning",
             )
         else:
             flash(
-                "The uploaded image doesn't appear to clearly match any of the "
-                "conditions this system is trained on. Please upload a clear, "
-                "close-up photo of the affected skin area.",
+                "The uploaded image doesn't appear to clearly match any "
+                "of the conditions this system is trained on. Please upload "
+                "a clear, close-up photo of the affected skin area.",
                 "error",
             )
             if os.path.exists(img_path):
                 os.remove(img_path)
             return redirect(url_for("dashboard"))
 
-    # 7. Grad-CAM Overlay Generation
-    try:
-        gradcam_filename = f"gradcam_{unique_id}.jpg"
-        gradcam_path = os.path.join(UPLOAD_FOLDER, gradcam_filename)
-        overlay_gradcam(img_path, heatmap, save_path=gradcam_path)
-    except Exception as exc:
-        print(f"Grad-CAM error: {exc}")
-        gradcam_filename = None
-        gradcam_path = None
+    # 7. Grad-CAM disabled to reduce Render Free RAM usage
+    gradcam_filename = None
+    gradcam_path = None
+
 
     # 8. Risk Level Evaluation
     risk = get_risk_level(predicted_class, confidence)
