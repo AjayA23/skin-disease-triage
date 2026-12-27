@@ -13,4 +13,5 @@ scikit-learn
 matplotlib
 pandas
 psycopg2-binary
+psycopg[binary]
 inference-sdk
