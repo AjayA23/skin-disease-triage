@@ -288,7 +288,7 @@ static/reports/*
 | `role "dermai_user" does not exist` | User was never created | Run `CREATE USER dermai_user WITH PASSWORD '...'` |
 | `database "dermai_db" does not exist` | Database not created | `CREATE DATABASE dermai_db OWNER dermai_user;` |
 | `permission denied for schema public` | Missing schema grant | Run `GRANT ALL ON SCHEMA public TO dermai_user;` inside `dermai_db` |
-| `relation "user" does not exist` | Tables not created | `python create_tables.py` |
+| `relation "user" does not exist` | Tables not created | Run `python migrate_schema.py` or redeploy on Render, where the start command runs it automatically. |
 | `ModuleNotFoundError: No module named 'psycopg'` | Driver missing | `pip install "psycopg[binary]"` |
 | `ModuleNotFoundError: No module named 'psycopg2'` | App launched with global Python | Activate `venv` or select the venv interpreter in VS Code |
 | `ModuleNotFoundError: No module named 'inference_sdk'` | Package missing | `pip install inference-sdk` |
@@ -302,9 +302,10 @@ static/reports/*
 ## 👥 Working in a Team
 
 - Each teammate runs **their own local PostgreSQL**, so data is **not shared** between laptops.
-- Every teammate must: install PostgreSQL → create `dermai_user` and `dermai_db` → copy `.env.example` to `.env` → `pip install -r requirements.txt` → `python create_tables.py`.
+- Every teammate must: install PostgreSQL → create `dermai_user` and `dermai_db` → copy `.env.example` to `.env` → `pip install -r requirements.txt` → `python migrate_schema.py`.
 - To share one database for demos or final submission, use a free hosted PostgreSQL (Neon or Supabase) and put the same `DATABASE_URL` in everyone's `.env`. No code changes are required.
-- If a new column is added to a model later, `db.create_all()` will **not** alter existing tables. Use **Flask-Migrate** (Alembic) for schema changes.
+- Render runs `migrate_schema.py` before starting Gunicorn. It creates missing tables, adds missing nullable model columns, and marks existing cases for review when the status column is first added.
+- For local databases, run `python migrate_schema.py` after updating the code. `db.create_all()` alone does **not** alter existing tables.
 
 ---
 
