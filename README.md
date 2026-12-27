@@ -6,6 +6,7 @@
 [![Explainable AI](https://img.shields.io/badge/XAI-Grad--CAM-red.svg)](https://arxiv.org/abs/1610.02391)
 [![Google Maps API](https://img.shields.io/badge/Integration-Google%20Maps%20Places%20API-4285F4.svg)](https://developers.google.com/maps)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-brightgreen.svg)](https://skin-disease-triage.onrender.com/)
 
 An end-to-end, AI-assisted medical decision support system that combines **Deep Convolutional Neural Networks (EfficientNet)** with **Explainable AI (Grad-CAM visual heatmaps)**, **Clinical Metadata**, and **Google Maps Location APIs** to classify skin lesions, stratify patient risk, generate structured PDF medical reports, and route high-risk cases to nearby board-certified dermatologists.
 
