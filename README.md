@@ -1,4 +1,5 @@
 # 🩺 DermAI Triage: Intelligent Dermatology Screening & Specialist Referral System
+[![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen?style=for-the-badge&logo=render)](https://skin-disease-triage.onrender.com/)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Framework](https://img.shields.io/badge/Framework-Flask-green.svg)](https://flask.palletsprojects.com/)
